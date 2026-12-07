@@ -1,0 +1,79 @@
+# plugin-aws-iam agent configuration
+# Choose ONE source variant by setting source.type to either "local" or "oci".
+
+plugins:
+  - name: plugin-aws-iam
+    source:
+      # Local binary (development / CI)
+      type: local
+      path: /path/to/plugin-aws-iam/dist/plugin
+
+      # OCI image (production) — replace the block above with these two lines:
+      # type: oci
+      # image: ghcr.io/compliance-framework/plugin-aws-iam:latest
+
+    config:
+      # region: the region whose partition hosts IAM (optional, default us-east-1).
+      # IAM is global; set us-gov-west-1 or cn-north-1 only for GovCloud or China.
+      # The other AWS plugins' "regions" key is also accepted; its first entry is used.
+      # region: "us-east-1"
+
+      # accounts: comma-separated allowlist of account IDs (optional).
+      # The plugin evaluates the account its credentials belong to, and fails the run
+      # if that account is not listed here.
+      # accounts: "123456789012"
+
+      # policy_labels: JSON object of extra labels added to every Evidence record (optional).
+      # policy_labels: '{"env":"prod","team":"platform"}'
+
+      # credential_report_timeout_seconds: how long to wait for AWS to build the IAM
+      # credential report (optional, default 120).
+      # credential_report_timeout_seconds: "120"
+
+    # Bundles are matched to subjects by name: *iam-account-policies* run against the
+    # account, *iam-user-policies* against each user, *iam-role-policies* against each
+    # role and *iam-managed-policy-policies* against each customer-managed policy.
+    # A bundle named otherwise is skipped with a warning unless policy_behavior maps it.
+    policy_paths:
+      - ghcr.io/compliance-framework/plugin-aws-iam-account-policies:latest
+      - ghcr.io/compliance-framework/plugin-aws-iam-user-policies:latest
+      - ghcr.io/compliance-framework/plugin-aws-iam-role-policies:latest
+      - ghcr.io/compliance-framework/plugin-aws-iam-managed-policy-policies:latest
+
+    # policy_data supplies the bundles' settings at runtime. The agent does not read
+    # data.json from OCI bundles, so every key below must be present.
+    policy_data:
+      # --- account bundle ---
+      # root_usage_lookback_days: flag any root sign-in or root key use within this many days.
+      root_usage_lookback_days: 90
+      # min_password_length: minimum IAM password length (CIS 1.8).
+      min_password_length: 14
+      # password_reuse_prevention: number of previous passwords that cannot be reused (CIS 1.9).
+      password_reuse_prevention: 24
+      # required_password_character_classes: any of symbols, numbers, uppercase, lowercase.
+      required_password_character_classes: []
+
+      # --- user bundle ---
+      # max_credential_unused_days: passwords and keys unused for longer are stale (CIS 1.12).
+      max_credential_unused_days: 45
+      # max_access_key_age_days: active keys must be rotated within this many days (CIS 1.14).
+      max_access_key_age_days: 90
+      # max_active_access_keys: most active access keys one user may hold (CIS 1.13).
+      max_active_access_keys: 1
+      # direct_policy_exempt_users: user names allowed directly attached or inline policies.
+      direct_policy_exempt_users: []
+      # required_user_tags: tag keys every IAM user must carry with a non-empty value.
+      required_user_tags:
+        - Owner
+
+      # --- role bundle ---
+      # trusted_account_ids: other AWS accounts role trust policies may name.
+      trusted_account_ids: []
+      # max_role_unused_days: roles not assumed for longer are flagged.
+      max_role_unused_days: 90
+      # exclude_service_linked_roles: pass AWS-managed service-linked roles in the unused check.
+      exclude_service_linked_roles: true
+
+      # --- managed-policy bundle ---
+      # flag_unattached_admin_policies: also flag *:* policies that are not attached.
+      flag_unattached_admin_policies: false
