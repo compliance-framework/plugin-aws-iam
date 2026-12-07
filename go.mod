@@ -2,6 +2,8 @@ module github.com/compliance-framework/plugin-aws-iam
 
 go 1.26.3
 
+toolchain go1.27.4
+
 require (
 	github.com/aws/aws-sdk-go-v2 v1.49.0
 	github.com/aws/aws-sdk-go-v2/config v1.33.23
